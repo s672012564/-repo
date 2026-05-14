@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Translator — แปลภาษาด้วย AI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f7f7f5;
+      --bg3: #f1efe8;
+      --text: #1a1a1a;
+      --text2: #666;
+      --text3: #999;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --accent: #4285f4;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --bg2: #2c2c2e;
+        --bg3: #3a3a3c;
+        --text: #f0f0f0;
+        --text2: #aaa;
+        --text3: #666;
+        --border: rgba(255,255,255,0.12);
+        --border2: rgba(255,255,255,0.22);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg3);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo i { color: white; font-size: 20px; }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+
+    main {
+      flex: 1;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 16px;
+    }
+
+    .lang-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    select {
+      flex: 1;
+      padding: 10px 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 36px;
+    }
+    select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(66,133,244,0.15); }
+
+    .swap-btn {
+      width: 40px; height: 40px;
+      border: 0.5px solid var(--border2);
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--text2);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.2s;
+      font-size: 18px;
+    }
+    .swap-btn:hover { background: var(--bg2); }
+    .swap-btn:active { transform: rotate(180deg); }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 200px;
+      border: none;
+      outline: none;
+      padding: 16px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text);
+      background: transparent;
+      resize: none;
+      line-height: 1.7;
+    }
+    .panel textarea::placeholder { color: var(--text3); }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-top: 0.5px solid var(--border);
+      min-height: 42px;
+    }
+
+    .char-count { font-size: 12px; color: var(--text3); }
+
+    .detected-badge {
+      font-size: 11px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      padding: 2px 8px;
+      border-radius: 10px;
+      display: none;
+      margin-left: 6px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .detected-badge { background: #1a3a6b; color: #7badf9; }
+    }
+
+    .action-btns { display: flex; gap: 4px; }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text2);
+      padding: 6px;
+      border-radius: 6px;
+      display: flex; align-items: center;
+      font-size: 18px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .icon-btn:hover { color: var(--text); background: var(--bg2); }
+
+    .translate-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .translate-btn:hover { opacity: 0.9; }
+    .translate-btn:active { transform: scale(0.99); }
+    .translate-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .result-area { position: relative; }
+
+    .loading-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      border-radius: var(--radius);
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .loading-overlay.active { display: flex; }
+
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,80%,100% { transform: scale(0.65); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .copy-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .copy-toast.show { opacity: 1; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    .tip {
+      font-size: 13px;
+      color: var(--text3);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    kbd {
+      background: var(--bg2);
+      border: 0.5px solid var(--border2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i class="ti ti-language"></i></div>
+  <h1>AI Translator</h1>
+</header>
+
+<main>
+  <div class="lang-bar">
+    <select id="srcLang">
+      <option value="auto">🔍 ตรวจจับอัตโนมัติ</option>
+      <option value="Thai">🇹🇭 ไทย</option>
+      <option value="English">🇬🇧 English</option>
+      <option value="Chinese (Simplified)">🇨🇳 中文 (ย่อ)</option>
+      <option value="Chinese (Traditional)">🇹🇼 中文 (ดั้งเดิม)</option>
+      <option value="Japanese">🇯🇵 日本語</option>
+      <option value="Korean">🇰🇷 한국어</option>
+      <option value="French">🇫🇷 Français</option>
+      <option value="German">🇩🇪 Deutsch</option>
+      <option value="Spanish">🇪🇸 Español</option>
+      <option value="Portuguese">🇧🇷 Português</option>
+      <option value="Italian">🇮🇹 Italiano</option>
+      <option value="Russian">🇷🇺 Русский</option>
+      <option value="Arabic">🇸🇦 العربية</option>
+      <option value="Hindi">🇮🇳 हिन्दी</option>
+      <option value="Vietnamese">🇻🇳 Tiếng Việt</option>
+      <option value="Indonesian">🇮🇩 Bahasa Indonesia</option>
+      <option value="Malay">🇲🇾 Bahasa Melayu</option>
+      <option value="Dutch">🇳🇱 Nederlands</option>
+      <option value="Polish">🇵🇱 Polski</option>
+      <option value="Turkish">🇹🇷 Türkçe</option>
+      <option value="Swedish">🇸🇪 Svenska</option>
+      <option value="Norwegian">🇳🇴 Norsk</option>
+      <option value="Danish">🇩🇰 Dansk</option>
+      <option value="Finnish">🇫🇮 Suomi</option>
+      <option value="Greek">🇬🇷 Ελληνικά</option>
+      <option value="Hebrew">🇮🇱 עברית</option>
+      <option value="Swahili">🇰🇪 Kiswahili</option>
+      <option value="Ukrainian">🇺🇦 Українська</option>
+    </select>
+    <button class="swap-btn" id="swapBtn" title="สลับภาษา" aria-label="สลับภาษา">
+      <i class="ti ti-arrows-right-left"></i>
+    </button>
+    <select id="tgtLang">
+      <option value="English">🇬🇧 English</option>
+      <option value="Thai" selected>🇹🇭 ไทย</option>
+      <option value="Chinese (Simplified)">🇨🇳 中文 (ย่อ)</option>
+      <option value="Chinese (Traditional)">🇹🇼 中文 (ดั้งเดิม)</option>
+      <option value="Japanese">🇯🇵 日本語</option>
+      <option value="Korean">🇰🇷 한국어</option>
+      <option value="French">🇫🇷 Français</option>
+      <option value="German">🇩🇪 Deutsch</option>
+      <option value="Spanish">🇪🇸 Español</option>
+      <option value="Portuguese">🇧🇷 Português</option>
+      <option value="Italian">🇮🇹 Italiano</option>
+      <option value="Russian">🇷🇺 Русский</option>
+      <option value="Arabic">🇸🇦 العربية</option>
+      <option value="Hindi">🇮🇳 हिन्दी</option>
+      <option value="Vietnamese">🇻🇳 Tiếng Việt</option>
+      <option value="Indonesian">🇮🇩 Bahasa Indonesia</option>
+      <option value="Malay">🇲🇾 Bahasa Melayu</option>
+      <option value="Dutch">🇳🇱 Nederlands</option>
+      <option value="Polish">🇵🇱 Polski</option>
+      <option value="Turkish">🇹🇷 Türkçe</option>
+      <option value="Swedish">🇸🇪 Svenska</option>
+      <option value="Norwegian">🇳🇴 Norsk</option>
+      <option value="Danish">🇩🇰 Dansk</option>
+      <option value="Finnish">🇫🇮 Suomi</option>
+      <option value="Greek">🇬🇷 Ελληνικά</option>
+      <option value="Hebrew">🇮🇱 עברית</option>
+      <option value="Swahili">🇰🇪 Kiswahili</option>
+      <option value="Ukrainian">🇺🇦 Українська</option>
+    </select>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <textarea id="srcText" placeholder="พิมพ์ข้อความที่ต้องการแปล..." maxlength="3000"></textarea>
+      <div class="panel-footer">
+        <div style="display:flex;align-items:center;">
+          <span class="char-count" id="charCount">0 / 3000</span>
+          <span class="detected-badge" id="detectedBadge"></span>
+        </div>
+        <div class="action-btns">
+          <button class="icon-btn" id="clearBtn" title="ล้างข้อความ" aria-label="ล้างข้อความ">
+            <i class="ti ti-x"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel result-area">
+      <div class="loading-overlay" id="loadingOverlay" aria-label="กำลังแปล">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <textarea id="tgtText" placeholder="ผลการแปลจะแสดงที่นี่..." readonly></textarea>
+      <div class="panel-footer">
+        <span class="char-count" id="tgtCount">0 ตัวอักษร</span>
+        <div class="action-btns">
+          <button class="icon-btn" id="copyBtn" title="คัดลอก" aria-label="คัดลอกผลการแปล">
+            <i class="ti ti-copy"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="translate-btn" id="translateBtn">
+    <i class="ti ti-language"></i> แปลภาษา
+  </button>
+
+  <p class="tip">กด <kbd>Ctrl</kbd> + <kbd>Enter</kbd> เพื่อแปลได้เลย</p>
+</main>
+
+<footer>Powered by Claude AI · AI Translator</footer>
+
+<div class="copy-toast" id="copyToast">✓ คัดลอกแล้ว!</div>
+
+<script>
+  const srcText = document.getElementById('srcText');
+  const tgtText = document.getElementById('tgtText');
+  const srcLang = document.getElementById('srcLang');
+  const tgtLang = document.getElementById('tgtLang');
+  const translateBtn = document.getElementById('translateBtn');
+  const swapBtn = document.getElementById('swapBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const charCount = document.getElementById('charCount');
+  const tgtCount = document.getElementById('tgtCount');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const detectedBadge = document.getElementById('detectedBadge');
+  const copyToast = document.getElementById('copyToast');
+
+  srcText.addEventListener('input', () => {
+    charCount.textContent = srcText.value.length + ' / 3000';
+  });
+
+  clearBtn.addEventListener('click', () => {
+    srcText.value = '';
+    tgtText.value = '';
+    charCount.textContent = '0 / 3000';
+    tgtCount.textContent = '0 ตัวอักษร';
+    detectedBadge.style.display = 'none';
+  });
+
+  copyBtn.addEventListener('click', () => {
+    if (!tgtText.value) return;
+    navigator.clipboard.writeText(tgtText.value).then(() => {
+      copyToast.classList.add('show');
+      setTimeout(() => copyToast.classList.remove('show'), 2000);
+    });
+  });
+
+  swapBtn.addEventListener('click', () => {
+    const srcVal = srcLang.value === 'auto' ? 'Thai' : srcLang.value;
+    const tgtVal = tgtLang.value;
+    const srcTxt = srcText.value;
+    const tgtTxt = tgtText.value;
+    srcLang.value = tgtVal;
+    tgtLang.value = srcVal;
+    srcText.value = tgtTxt;
+    tgtText.value = srcTxt;
+    charCount.textContent = srcText.value.length + ' / 3000';
+    tgtCount.textContent = tgtText.value.length + ' ตัวอักษร';
+    detectedBadge.style.display = 'none';
+  });
+
+  async function doTranslate() {
+    const text = srcText.value.trim();
+    if (!text) return;
+    const src = srcLang.value;
+    const tgt = tgtLang.value;
+
+    const prompt = src === 'auto'
+      ? `Detect the language of the following text and translate it to ${tgt}. First line: write only "Detected: [language name]". Second line onward: the translation only, no explanations.\n\nText: ${text}`
+      : `Translate the following text from ${src} to ${tgt}. Output only the translation, no explanations.\n\nText: ${text}`;
+
+    translateBtn.disabled = true;
+    tgtText.value = '';
+    loadingOverlay.classList.add('active');
+    detectedBadge.style.display = 'none';
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const full = data.content.map(b => b.text || '').join('');
+
+      if (src === 'auto' && full.startsWith('Detected:')) {
+        const lines = full.split('\n');
+        const detected = lines[0].replace('Detected:', '').trim();
+        detectedBadge.textContent = '🌐 ' + detected;
+        detectedBadge.style.display = 'inline-block';
+        tgtText.value = lines.slice(1).join('\n').trim();
+      } else {
+        tgtText.value = full.trim();
+      }
+      tgtCount.textContent = tgtText.value.length + ' ตัวอักษร';
+    } catch(e) {
+      tgtText.value = 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง';
+    }
+
+    loadingOverlay.classList.remove('active');
+    translateBtn.disabled = false;
+  }
+
+  translateBtn.addEventListener('click', doTranslate);
+  srcText.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doTranslate();
+  });
+</script>
+</body>
+</html>
